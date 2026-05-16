@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node server.js)",
+      "Bash(Start-Sleep -Seconds 2)",
+      "Bash(Invoke-WebRequest -Uri \"http://localhost:3000/songs\" -UseBasicParsing)",
+      "Bash(Select-Object -ExpandProperty Content)",
+      "PowerShell(Start-Sleep -Seconds 2; try { \\(Invoke-WebRequest -Uri \"http://localhost:3000/songs\" -UseBasicParsing\\).Content } catch { \"Server not ready yet\" })",
+      "PowerShell(Start-Process \"http://localhost:3000\")"
+    ]
+  }
+}

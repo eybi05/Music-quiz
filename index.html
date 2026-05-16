@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0f0f1a;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 640px;
+    padding: 24px;
+  }
+
+  /* ── START SCREEN ── */
+  #start-screen { text-align: center; }
+  #start-screen h1 {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  #start-screen p { color: #aaa; margin-bottom: 32px; font-size: 1rem; }
+  .btn-start {
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: #fff;
+    border: none;
+    padding: 14px 48px;
+    font-size: 1.1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .btn-start:hover { opacity: .85; }
+
+  /* ── QUIZ SCREEN ── */
+  #quiz-screen { display: none; }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .q-counter { font-size: .95rem; color: #aaa; }
+  .score-badge {
+    background: #1e1e3a;
+    border: 1px solid #3b3b6b;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: .9rem;
+  }
+  .score-badge span { color: #a78bfa; font-weight: 700; }
+
+  .timer-wrap {
+    background: #1e1e3a;
+    border-radius: 8px;
+    height: 8px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  #timer-bar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #7c3aed, #60a5fa);
+    transition: width .5s linear, background .5s;
+    border-radius: 8px;
+  }
+  #timer-bar.low { background: linear-gradient(90deg, #dc2626, #f97316); }
+
+  .player-box {
+    background: #1a1a2e;
+    border: 1px solid #2e2e52;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 28px;
+    text-align: center;
+  }
+  .player-box p { color: #888; font-size: .85rem; margin-bottom: 12px; }
+  #audio { display: none; }
+  #time-left {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #a78bfa;
+    margin-top: 10px;
+    letter-spacing: 2px;
+  }
+  #time-left.low { color: #f97316; }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .opt-btn {
+    background: #1a1a2e;
+    border: 2px solid #2e2e52;
+    color: #ddd;
+    padding: 16px 12px;
+    border-radius: 12px;
+    font-size: .9rem;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.35;
+    transition: border-color .15s, background .15s;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: #7c3aed; background: #23234a; }
+  .opt-btn.correct { border-color: #22c55e; background: #14291e; color: #4ade80; }
+  .opt-btn.wrong   { border-color: #dc2626; background: #2a1515; color: #f87171; }
+  .opt-btn:disabled { cursor: default; }
+
+  #feedback {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 1.05rem;
+    min-height: 28px;
+    font-weight: 600;
+  }
+  #feedback.ok   { color: #4ade80; }
+  #feedback.fail { color: #f87171; }
+
+  /* ── INFO BOX ── */
+  #info-box {
+    display: none;
+    margin-top: 20px;
+    background: #12122a;
+    border: 1px solid #2e2e52;
+    border-left: 3px solid #a78bfa;
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: .875rem;
+    color: #ccc;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  #info-box strong {
+    display: block;
+    color: #a78bfa;
+    font-size: .95rem;
+    margin-bottom: 8px;
+  }
+
+  #toggle-btn {
+    display: block;
+    margin: 0 auto 16px;
+    background: transparent;
+    color: #a78bfa;
+    border: 1px solid #a78bfa;
+    padding: 7px 24px;
+    border-radius: 50px;
+    font-size: .9rem;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  #toggle-btn:hover { background: #a78bfa22; }
+
+  .options.hidden .opt-btn {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  #next-btn {
+    display: none;
+    margin: 18px auto 0;
+    background: #7c3aed;
+    color: #fff;
+    border: none;
+    padding: 11px 36px;
+    border-radius: 50px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  #next-btn:hover { opacity: .85; }
+
+  /* ── RESULT SCREEN ── */
+  #result-screen { display: none; text-align: center; }
+  #result-screen h2 {
+    font-size: 1.8rem;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .big-score { font-size: 5rem; font-weight: 800; color: #a78bfa; margin: 20px 0 6px; }
+  .score-sub { color: #888; margin-bottom: 32px; font-size: 1rem; }
+
+  .result-list {
+    text-align: left;
+    background: #1a1a2e;
+    border: 1px solid #2e2e52;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 28px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .result-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e1e3a;
+    font-size: .85rem;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .ri { font-size: 1rem; }
+  .rname { flex: 1; line-height: 1.3; }
+  .rname small { color: #888; display: block; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- START -->
+  <div id="start-screen">
+    <h1>🎵 Music Quiz</h1>
+    <p>Listen to 1 minute of each track and guess which piece it is.</p>
+    <button class="btn-start" onclick="startQuiz()">Start Quiz</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz-screen">
+    <div class="top-bar">
+      <span class="q-counter" id="q-counter">Question 1 / 20</span>
+      <span class="score-badge">Score: <span id="score-val">0</span></span>
+    </div>
+
+    <div class="timer-wrap">
+      <div id="timer-bar"></div>
+    </div>
+
+    <div class="player-box">
+      <p>Guess the piece while it plays:</p>
+      <audio id="audio"></audio>
+      <div id="time-left">1:00</div>
+    </div>
+
+    <button id="toggle-btn" onclick="toggleOptions()">Show Options</button>
+    <div class="options hidden" id="options"></div>
+    <div id="feedback"></div>
+    <div id="info-box"></div>
+    <button id="next-btn" onclick="nextQuestion()">Next →</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result-screen">
+    <h2>Quiz Complete!</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="score-sub" id="final-sub"></div>
+    <div class="result-list" id="result-list"></div>
+    <button class="btn-start" onclick="location.reload()">Play Again</button>
+  </div>
+
+</div>
+
+<script>
+const QUIZ_DURATION = 60;
+
+// Maps filename number prefix → { title, info }
+const INFO = {
+  1: {
+    title: 'Üzeyir Hacıbəyli — "Koroğlu" operasından uvertüra',
+    info: `Üzeyir Hacıbəyli (1885–1948) Azərbaycanın ilk peşəkar bəstəkarı və milli bəstəkarlıq məktəbinin banisidir; 1908-ci ildə "Leyli və Məcnun" operası ilə Şərqdə ilk operanı yaratmış, operetta janrını inkişaf etdirmiş və 1945-ci ildə Azərbaycan SSR himnini bəstələmişdir.
+
+"Koroğlu" operası epos əsasında yazılmış epik operadır; librettosu Məmməd Səid Ordubadiyə məxsusdur. Əsərdə "Çənlibel" xoru, "Yallı" və "Cəngi" rəqsləri ilə xalqın mübarizəsi və qəhrəmanlığı göstərilir. Opera 1937-ci ildə Azərbaycan Dövlət Akademik Opera və Balet Teatrında səhnələşdirilmiş, baş rolu Bülbül ifa etmiş və 1940-cı ildə Dövlət mükafatı almışdır.
+
+Ümumilikdə 7 opera və 3 operetta yazan Hacıbəyli yalnız "Koroğlu" operasının librettosunu özü yazmamışdır. Onun həmçinin yarımçıq qalmış "Firuzə" operası var idi.`
+  },
+  2: {
+    title: 'Üzeyir Hacıbəyli — "Leyli və Məcnun" operasından Şəbi-Hicran xoru',
+    info: `"Leyli və Məcnun" operası (1908) Şərqdə yazılmış ilk opera hesab olunur və muğam-opera janrının əsasını qoymuşdur. Əsər "Leyli və Məcnun" poemasının motivləri əsasında qurulub və məhəbbət faciəsini əks etdirir. "Şəbi-Hicran" xoru operanın ən təsirli hissələrindən biridir və qəhrəmanların ayrılıq kədərini ifadə edir.
+
+Çoxları tərəfindən sadəcə bəstəkar kimi tanınan Müslüm Maqomayev, həmçinin Hacıbəyovun "Leyli və Məcnun", "Əsli və Kərəm", "Şeyx Sənan" operalarının dirijoru olmuşdur.`
+  },
+  3: {
+    title: 'Üzeyir Hacıbəyli — "Arazbarı"',
+    info: `"Arazbarı" Azərbaycan xalq musiqisinə əsaslanan instrumental rəqs janrında yazılmışdır. Bu əsər milli musiqi üslubunu və ritmik xüsusiyyətləri ilə seçilən xalq rəqslərinin xarakterini əks etdirir. "Arazbarı" qəhrəmanlıq və coşqunluq ruhunu ifadə edir və Azərbaycan musiqi mədəniyyətində milli üslubun inkişafına töhfə verən nümunələrdən hesab olunur.`
+  },
+  4: {
+    title: 'Üzeyir Hacıbəyli — "Sevgili canan" romansı',
+    info: `"Sevgili canan" Azərbaycan musiqisində romans janrında yazılmış lirik əsərdir. Əsər sevgi mövzusuna həsr olunmuşdur və zərif, emosional hissləri ifadə edir. Bu romans milli musiqi üslubunu əks etdirərək Azərbaycan romans janrının formalaşmasında mühüm rol oynamışdır. Üzeyir Hacıbəylinin yaradıcılığında bu əsər lirik istiqamətin parlaq nümunələrindən sayılır.`
+  },
+  5: {
+    title: 'Müslüm Maqomayev — "Şah İsmayıl" operasına uvertüra',
+    info: `"Şah İsmayıl" operası Maqomayevin ilk iri həcmli səhnə əsəridir; 1916-cı ildə bəstələnmiş və 1919-cu ildə səhnələşdirilmişdir. Əsər Şah İsmayıl Xətainin eşq macərası və hakimiyyət uğrunda mübarizəsindən bəhs edir. Opera muğam-opera janrındadır və "Leyli və Məcnun" operası kimi muğam parçalarına əsaslanır. Uvertüra operanın əvvəlində səslənən orkestr giriş musiqisidir.
+
+Çoxları tərəfindən sadəcə bəstəkar kimi tanınan Müslüm Maqomayev, həmçinin Hacıbəyovun "Leyli və Məcnun", "Əsli və Kərəm", "Şeyx Sənan" operalarının dirijoru olmuşdur.`
+  },
+  6: {
+    title: 'Asəf Zeynallı — "Ölkəm" romansı',
+    info: `"Ölkəm" romansı (1928) Cəfər Cabbarlının eyniadlı şeirinə bəstələnmişdir və Azərbaycan musiqi tarixində ilk lirik romans nümunələrindən sayılır. Şeir Azərbaycan Xalq Cümhuriyyəti dövründə yazılmış, sonradan bəzi hissələri ideoloji səbəblərlə ixtisar edilmişdir. Bəstəkar bu əsəri cəmi 19 yaşında ikən yazmışdır. Romans ilk dəfə 1931-ci ildə Bülbül tərəfindən ifa olunmuş və Azərbaycan musiqisində Avropa tipli klassik romans janrının ilk nümunələrindən biri kimi qiymətləndirilmişdir.`
+  },
+  7: {
+    title: 'Asəf Zeynallı — "Muğamsayağı"',
+    info: `"Muğamsayağı" 1931-ci ildə bəstələnmiş instrumental pyesdir. Əsər skripka (və ya viola) ilə fortepiano üçün yazılmış kamera musiqisi nümunəsidir və muğam üslubunda fantaziya xarakteri daşıyır. Bu pyes milli muğam intonasiyalarını Avropa klassik musiqi formasında təqdim edən ilk cəhdlərdən biri hesab olunur. Əsər tələbəlik dövründə yazılmış və 1930-cu illərdə Bakı musiqi mühitində ifa olunaraq yüksək qiymətləndirilmişdir.`
+  },
+  8: {
+    title: 'Niyazi — "Rast" simfonik muğamı',
+    info: `Niyazinin "Rast" simfonik muğamı Azərbaycan muğamının simfonik orkestr üçün işlənmiş ilk nümunələrindən biridir. Əsər Rast muğamı əsasında qurulub və muğamın lad-improvizasiya xüsusiyyətlərini simfonik inkişafla birləşdirir. Burada klassik Avropa orkestr yazı üslubu ilə milli muğam intonasiyaları sintez olunur. "Rast" simfonik muğamı Azərbaycan simfonik musiqisinin inkişafında və milli musiqinin dünya səviyyəsində tanıdılmasında mühüm əsər hesab olunur.`
+  },
+  9: {
+    title: 'Soltan Hacıbəyov — "Karvan" simfonik poeması',
+    info: `Soltan Hacıbəyov 1940-cı illərdə Moskva Konservatoriyasında təhsil almış, sonradan Azərbaycan Dövlət Konservatoriyasında uzun müddət dərs demişdir.
+
+"Karvan" simfonik poeması Azərbaycan simfonik musiqisinin ən tanınmış nümunələrindən biridir. Əsər səhradan keçən karvanın hərəkətini təsvir edir və proqramlı musiqi xarakteri daşıyır. Burada orkestr vasitəsilə yol, uzaqlıq və təbiət mənzərələri canlandırılır. "Karvan" milli musiqi intonasiyaları ilə zəngin olub, Azərbaycan simfonik məktəbinin inkişafında mühüm yer tutur.`
+  },
+  10: {
+    title: 'Fikrət Əmirov — "Azərbaycan kapriççiosu"',
+    info: `"Azərbaycan kapriççiosu" 1961-ci ildə simfonik orkestr üçün yazılmış parlaq süita xarakterli əsərdir. "Kapriççio" sərbəst və şən fantaziya üslubunu ifadə edir; əsər Azərbaycan xalq musiqisi motivlərinə əsaslanır. Bəstəkar xalq mahnı və rəqslərinin mövzularını simfonik işləmələrlə yenidən yaratmışdır. Əsər 1961-ci ildə Moskvada ilk dəfə ifa olunmuş, 1962-ci ildə isə ABŞ-da Leopold Stokowski tərəfindən səsləndirilərək Azərbaycan musiqisinin beynəlxalq tanınmasına töhfə vermişdir.`
+  },
+  11: {
+    title: 'Fikrət Əmirov — "Min bir gecə" baletindən Orgiya',
+    info: `"Min bir gecə" baletindən "Orgiya" nömrəsi baletin ən dramatik və güclü səhnələrindən biridir. Əsər "Min bir gecə" nağıllarının motivləri əsasında yazılmış və Şərq ruhunu əks etdirən baletdir. "Orgiya" hissəsində orkestrin intensivliyi, ritmik dinamika və emosional gərginlik yüksək səviyyədə verilir.
+
+Maraqlı fakt: bu hissədə simfonik orkestrin standart aləti olmayan Azərbaycanın milli musiqi aləti — tar — istifadə edilmişdir.`
+  },
+  12: {
+    title: 'Fikrət Əmirov — "Min bir gecə" baletindən Şəhrizadın bayramı',
+    info: `"Şəhrizadın bayramı" baletin parlaq və şən epizodlarından biridir. Balet "Min bir gecə" nağıllarının motivləri əsasında yazılmışdır və Şəhrizadın şər qüvvələr üzərində qələbəsini əks etdirir. Bu hissədə rəngarəng orkestr səslənməsi, milli rəqs ritmləri və Şərq musiqi intonasiyaları ön plana çıxır. "Şəhrizadın bayramı" baletin nikbin və təntənəli kulminasiya epizodlarından biri kimi seçilir.`
+  },
+  13: {
+    title: 'Qara Qarayev — "Yeddi gözəl" baletindən Vals',
+    info: `"Yeddi gözəl" baleti Qara Qarayevin Nizami Gəncəvinin eyniadlı poeması əsasında bəstələdiyi məşhur baletdir. Vals baletin lirik, romantik epizodlarından birini təşkil edir.
+
+Qara Qarayev 2 opera, 3 balet və 6 simfoniyanın müəllifidir. O, həmçinin Azərbaycanın tanınmış filmlərindən olan "Uzaq sahillərdə" filminin musiqisini bəstələmişdir.`
+  },
+  14: {
+    title: 'Qara Qarayev — "Yeddi gözəl" baletindən Ayşənin rəqsi',
+    info: `"Yeddi gözəl" baleti Qara Qarayevin Nizami Gəncəvinin eyniadlı poeması əsasında bəstələdiyi məşhur baletdir. "Ayşənin rəqsi" baletin parlaq xarakter rəqslərindən biridir.
+
+Qara Qarayev 2 opera, 3 balet və 6 simfoniyanın müəllifidir. O, həmçinin Azərbaycanın tanınmış filmlərindən olan "Uzaq sahillərdə" filminin musiqisini bəstələmişdir.`
+  },
+  15: {
+    title: 'Qara Qarayev — "İldırımlı yollarla" baletindən Qızların rəqsi',
+    info: `"İldırımlı yollarla" baleti 1958-ci ildə Qarayevin Afrikalı yazıçı Peter Abrahamsın romanı əsasında yazdığı 2 pərdəli baletdir. Baletin mövzusu apartheid dövründə Cənubi Afrikada iki gəncin — qaradərili qız və ağdərili oğlanın — qadağan olunmuş sevgisi və bunun faciəvi sonluğu haqqındadır. Bu baletdə Qarayev irqçiliyə qarşı etiraz və humanist mesajlar vermişdir.
+
+Qara Qarayev 2 opera, 3 balet və 6 simfoniyanın müəllifidir. O, həmçinin "Uzaq sahillərdə" filminin musiqisini bəstələmişdir.`
+  },
+  16: {
+    title: 'Hacı Xanməmmədov — Kamança və orkestr üçün Konsert No.2',
+    info: `Konsert bəstəkarın 1978-ci ildə yazdığı irihəcmli əsərlərindən biridir. Üç hissədən ibarət olan bu konsert klassik instrumental konsert formasında qurulmuşdur. Birinci hissə nikbin və dinamik, ikinci hissə lirik və muğamsayağı, final isə coşqun və ritmik xarakter daşıyır.
+
+Hacı Xanməmmədov Azərbaycan musiqi tarixində tar ilə simfonik orkestr üçün ilk konsertin müəllifi kimi şöhrət tapmış və bu sahədə Şərq musiqisində novator kimi qəbul edilmişdir. O, Mikayıl Müşfiq və Aşıq Ələsgər kimi şairlərin sözlərinə 150-dən artıq mahnı və romans bəstələmişdir.`
+  },
+  17: {
+    title: 'Aqşin Əlizadə — "Cəngi"',
+    info: `"Cəngi" Aqşin Əlizadənin 1984-cü ildə yazdığı, orkestr üçün qısa əsərdir. "Cəngi" qədim döyüş rəqslərindən birinin adıdır; Azərbaycanda toy-düyündə də məşhur olan instrumental havadır. Bəstəkar əsəri qoboy (və ya zurna) və simfonik orkestr üçün bəstələyib.
+
+Əsərin ilk ifası 1985-də Azərbaycan Dövlət Simfonik Orkestrinin qastrolda olduğu Almaniyada səslənib. Alman dinləyiciləri "Şərq marşı" kimi təəssürat aldıqlarını qeyd ediblər.
+
+Aqşin Əlizadə "Babək", "Qafqaza səyahət" və "Ümid valsı" kimi baletlərlə yanaşı, 5 simfoniyanın da müəllifidir.`
+  },
+  18: {
+    title: 'Xəyyam Mirzəzadə — "Triptix"',
+    info: `Xəyyam Mirzəzadə "Triptix" simfoniyası ilə yanaşı, simfonik orkestr üçün 1 simfoniya, "Oçerklər" simfonik poeması və 2 süita da bəstələmişdir. O, həmçinin simli kvartet üçün 1-ci və 2-ci kvartet, "Miniatürlər" və "Noraşen rəqsləri" əsərlərini yazmışdır.`
+  },
+  19: {
+    title: 'Cavanşir Quliyev — Zurna və orkestr üçün Uvertüra',
+    info: `Bu əsər Cavanşir Quliyevin 1980-ci ildə yazdığı orijinal uvertüradır. Böyük simfonik orkestr və zurna (xalq nəfəs aləti) üçün bəstələnib. Bəstəkarın öz sözlərinə görə, "zurnanın səsi ilə bir orkestrləşdirilmiş xalq mahnısının — 'Bağdagülü' xalq rəqsinin bir parçası — əsas mövzu kimi istifadə edilmişdir". 2008-də "Çinar-Çap" nəşriyyatında partitura 76 səhifəlik kitabça şəklində çapdan çıxıb.
+
+Cavanşir Quliyev "Cavid ömrü", "Buta", "Əli Kərim", "Sübhün səfiri" kimi filmlərin musiqiləri ilə yanaşı, "Müsyo Jordan və dərviş Məstəli şah", "Yedəkçi" kimi tamaşalar üçün də musiqi bəstələmişdir.`
+  },
+  20: {
+    title: 'Firəngiz Əlizadə — "Rəqs"',
+    info: `"Rəqs" Firəngiz Əlizadənin "Kronos" kvarteti üçün bəstələdiyi əsərdir. Bəstəkar bundan başqa "Abşeron" və "Xəzər" kvintetlərini — yəni piano və kvartet üçün əsərlər — də yazmışdır.`
+  }
+};
+
+function getInfo(filename) {
+  const num = parseInt(filename);
+  return INFO[num] || null;
+}
+
+let songs = [];
+let order = [];
+let qIndex = 0;
+let score = 0;
+let timer = null;
+let timeLeft = QUIZ_DURATION;
+let answered = false;
+let results = [];
+
+const NAMES = {
+  1:  'Üzeyir Hacıbəyli — "Koroğlu" operasından uvertüra',
+  2:  'Üzeyir Hacıbəyli — "Leyli və Məcnun" operasından Şəbi-Hicran xoru',
+  3:  'Üzeyir Hacıbəyli — "Arazbarı"',
+  4:  'Üzeyir Hacıbəyli — "Sevgili canan" romansı',
+  5:  'Müslüm Maqomayev — "Şah İsmayıl" operasına uvertüra',
+  6:  'Asəf Zeynallı — "Ölkəm" romansı',
+  7:  'Asəf Zeynallı — "Muğamsayağı"',
+  8:  'Niyazi — "Rast" simfonik muğamı',
+  9:  'Soltan Hacıbəyov — "Karvan" simfonik poeması',
+  10: 'Fikrət Əmirov — "Azərbaycan kapriççiosu"',
+  11: 'Fikrət Əmirov — "Min bir gecə" baletindən Orgiya',
+  12: 'Fikrət Əmirov — "Min bir gecə" baletindən Şəhrizadın bayramı',
+  13: 'Qara Qarayev — "Yeddi gözəl" baletindən Vals',
+  14: 'Qara Qarayev — "Yeddi gözəl" baletindən Aişənin rəqsi',
+  15: 'Qara Qarayev — "İldırımlı yollarla" baletindən Ehtiraslı qızın rəqsi',
+  16: 'Hacı Xanməmmədov — Kamança və orkestr üçün Konsert No.2',
+  17: 'Aqşin Əlizadə — "Cəngi"',
+  18: 'Xəyyam Mirzəzadə — "Triptix"',
+  19: 'Cavanşir Quliyev — Zurna və orkestr üçün Uvertüra',
+  20: 'Firəngiz Əlizadə — "Rəqs"',
+};
+
+function cleanName(filename) {
+  const num = parseInt(filename);
+  return NAMES[num] || filename.replace(/^\d+\s+/, '').replace(/\.mp3$/i, '').trim();
+}
+
+async function startQuiz() {
+  const res = await fetch('/songs');
+  songs = await res.json();
+  order = shuffle([...songs]);
+  qIndex = 0;
+  score = 0;
+  results = [];
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  timeLeft = QUIZ_DURATION;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = '';
+  document.getElementById('info-box').style.display = 'none';
+  document.getElementById('info-box').innerHTML = '';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('options').classList.add('hidden');
+  document.getElementById('toggle-btn').textContent = 'Show Options';
+  document.getElementById('toggle-btn').style.display = 'block';
+  document.getElementById('q-counter').textContent = `Question ${qIndex + 1} / ${order.length}`;
+  document.getElementById('score-val').textContent = score;
+
+  const correct = order[qIndex];
+  const choices = buildChoices(correct);
+
+  const audio = document.getElementById('audio');
+  audio.src = '/music/' + encodeURIComponent(correct);
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+
+  const container = document.getElementById('options');
+  container.innerHTML = '';
+  choices.forEach(song => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = cleanName(song);
+    btn.onclick = () => guess(btn, song, correct);
+    container.appendChild(btn);
+  });
+
+  updateTimerUI();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      if (!answered) timeExpired(correct);
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const pct = (timeLeft / QUIZ_DURATION) * 100;
+  const bar = document.getElementById('timer-bar');
+  const label = document.getElementById('time-left');
+  const low = timeLeft <= 15;
+  bar.style.width = pct + '%';
+  bar.className = low ? 'low' : '';
+  const m = Math.floor(timeLeft / 60).toString().padStart(1, '0');
+  const s = (timeLeft % 60).toString().padStart(2, '0');
+  label.textContent = `${m}:${s}`;
+  label.className = low ? 'low' : '';
+}
+
+function toggleOptions() {
+  const opts = document.getElementById('options');
+  const btn = document.getElementById('toggle-btn');
+  const hidden = opts.classList.toggle('hidden');
+  btn.textContent = hidden ? 'Show Options' : 'Hide Options';
+}
+
+function showInfo(filename) {
+  const data = getInfo(filename);
+  if (!data) return;
+  const box = document.getElementById('info-box');
+  box.innerHTML = `<strong>${data.title}</strong>${data.info}`;
+  box.style.display = 'block';
+}
+
+function guess(btn, chosen, correct) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+  document.getElementById('audio').pause();
+  disableOptions();
+
+  const isCorrect = chosen === correct;
+  if (isCorrect) {
+    score++;
+    btn.classList.add('correct');
+    document.getElementById('feedback').textContent = '✓ Correct!';
+    document.getElementById('feedback').className = 'ok';
+  } else {
+    btn.classList.add('wrong');
+    highlightCorrect(correct);
+    document.getElementById('feedback').textContent = `✗ It was: ${cleanName(correct)}`;
+    document.getElementById('feedback').className = 'fail';
+  }
+
+  document.getElementById('score-val').textContent = score;
+  results.push({ song: correct, correct: isCorrect });
+  document.getElementById('options').classList.remove('hidden');
+  document.getElementById('toggle-btn').style.display = 'none';
+  showInfo(correct);
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function timeExpired(correct) {
+  answered = true;
+  document.getElementById('audio').pause();
+  disableOptions();
+  highlightCorrect(correct);
+  document.getElementById('feedback').textContent = `⏱ Time's up! It was: ${cleanName(correct)}`;
+  document.getElementById('feedback').className = 'fail';
+  results.push({ song: correct, correct: false });
+  document.getElementById('options').classList.remove('hidden');
+  document.getElementById('toggle-btn').style.display = 'none';
+  showInfo(correct);
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+  qIndex++;
+  if (qIndex >= order.length) {
+    showResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+  document.getElementById('final-score').textContent = `${score} / ${order.length}`;
+
+  const pct = Math.round((score / order.length) * 100);
+  let msg = pct === 100 ? 'Perfect! You know them all!' :
+            pct >= 80  ? 'Excellent!' :
+            pct >= 60  ? 'Good job!' :
+            pct >= 40  ? 'Keep listening!' :
+                         'Keep practicing!';
+  document.getElementById('final-sub').textContent = `${pct}% — ${msg}`;
+
+  const list = document.getElementById('result-list');
+  list.innerHTML = results.map((r, i) => `
+    <div class="result-row">
+      <span class="ri">${r.correct ? '✅' : '❌'}</span>
+      <span class="rname">
+        ${cleanName(r.song)}
+        <small>Q${i + 1}</small>
+      </span>
+    </div>
+  `).join('');
+}
+
+function disableOptions() {
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+}
+
+function highlightCorrect(correct) {
+  document.querySelectorAll('.opt-btn').forEach(b => {
+    if (b.textContent === cleanName(correct)) b.classList.add('correct');
+  });
+}
+
+function buildChoices(correct) {
+  const wrongs = songs.filter(s => s !== correct);
+  const picked = shuffle(wrongs).slice(0, 3);
+  return shuffle([correct, ...picked]);
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>
